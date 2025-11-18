@@ -1,0 +1,311 @@
+# @open-home/ai-toolkit
+
+Framework reutilizable para proyectos con **OpenAI Assistants** y **Kommo CRM**. Extrae la funcionalidad común de tus proyectos en una biblioteca NPM fácil de usar.
+
+## 🎯 Características
+
+- ✅ **OpenAIService** - Gestión completa de Assistants, Threads, Streaming y Tool Calls
+- ✅ **KommoAuthService** - Autenticación automática con refresh tokens
+- ✅ **ThreadManager** - Gestión de threads con cache
+- ✅ **SchedulerService** - Tareas programadas diarias o por intervalos
+- ✅ **CLI Tools** - Herramientas para migrar proyectos antiguos
+
+## 📦 Instalación
+
+```bash
+npm install @open-home/ai-toolkit
+```
+
+## 🚀 Uso Rápido
+
+### OpenAI Service
+
+```javascript
+const { OpenAIService } = require('@open-home/ai-toolkit');
+
+// Inicializar servicio
+const aiService = new OpenAIService({
+  apiKey: process.env.OPENAI_API_KEY,
+  assistantId: process.env.ASSISTANT_ID
+});
+
+// Registrar handlers para tool calls
+aiService.registerToolHandler('buscar_propiedades', async (args, context) => {
+  // Tu lógica aquí
+  return { propiedades: [...] };
+});
+
+// Procesar mensaje
+const threadId = await aiService.createThread();
+const response = await aiService.process(
+  "Hola, busco una casa",
+  threadId,
+  null,
+  { lead_id: 12345 }
+);
+
+console.log(response);
+```
+
+### Kommo Auth Service
+
+```javascript
+const { KommoAuthService } = require('@open-home/ai-toolkit');
+const Token = require('./models/Token'); // Tu modelo Sequelize
+
+// Inicializar servicio
+const kommoAuth = new KommoAuthService({
+  domain: process.env.SUBDOMINIO,
+  clientId: process.env.CLIENT_ID,
+  clientSecret: process.env.CLIENT_SECRET,
+  redirectUri: process.env.CLIENT_REDIRECT_URI,
+  tokenModel: Token // Opcional, para persistencia en BD
+});
+
+// Autenticación automática
+await kommoAuth.authenticate();
+
+// Obtener token actual
+const token = await kommoAuth.getToken();
+
+// Hacer peticiones autenticadas
+const account = await kommoAuth.request('GET', '/account');
+```
+
+### Thread Manager
+
+```javascript
+const { ThreadManager } = require('@open-home/ai-toolkit');
+
+const manager = new ThreadManager();
+
+// Obtener o crear thread para un lead
+const threadId = await manager.getOrCreate(`lead_${leadId}`);
+
+// Listar mensajes
+const messages = await manager.listMessages(threadId);
+```
+
+### Scheduler Service
+
+```javascript
+const { SchedulerService } = require('@open-home/ai-toolkit');
+
+const scheduler = new SchedulerService();
+
+// Programar tarea diaria a las 2:00 AM
+scheduler.scheduleDailyTask(
+  'actualizar-propiedades',
+  async () => {
+    console.log('Actualizando propiedades...');
+    // Tu lógica aquí
+  },
+  { hour: 2, minute: 0 }
+);
+
+// Ejecutar tarea manualmente
+await scheduler.runTaskNow('actualizar-propiedades');
+
+// Ver tareas programadas
+console.log(scheduler.listTasks());
+```
+
+## 🔧 CLI Tools
+
+### Migrar proyecto antiguo
+
+```bash
+npx oh-migrate --from ./old-project
+```
+
+Este comando analiza tu proyecto y te muestra cómo migrar a este framework.
+
+### Extraer servicio específico
+
+```bash
+# Ver lista de servicios
+npx oh-extract
+
+# Extraer servicio a archivo
+npx oh-extract --service openai --output ./my-service.js
+```
+
+## 📚 Ejemplo de Migración
+
+**Antes:**
+```javascript
+const OpenAIService = require('./services/openaiService');
+const { authenticate } = require('./services/refreshTokenKommo');
+
+await authenticate();
+const service = new OpenAIService();
+const response = await service.main(message, threadId, leadId);
+```
+
+**Después:**
+```javascript
+const { OpenAIService, KommoAuthService } = require('@open-home/ai-toolkit');
+
+const kommo = new KommoAuthService();
+await kommo.authenticate();
+
+const ai = new OpenAIService();
+const response = await ai.process(message, threadId);
+```
+
+## 🏗️ Estructura del Proyecto
+
+```
+@open-home/ai-toolkit/
+├── core/
+│   ├── OpenAIService.js      # Servicio principal OpenAI
+│   ├── KommoAuthService.js   # Autenticación Kommo
+│   ├── ThreadManager.js      # Gestión de threads
+│   └── SchedulerService.js   # Tareas programadas
+├── utils/
+│   └── openai-helpers.js     # Utilidades OpenAI
+├── cli/
+│   ├── migrate.js            # CLI de migración
+│   └── extract.js            # CLI de extracción
+├── index.js                  # Exportaciones principales
+└── package.json
+```
+
+## ⚙️ Configuración
+
+Crea un archivo `.env`:
+
+```env
+# OpenAI
+OPENAI_API_KEY=sk-...
+ASSISTANT_ID=asst_...
+
+# Kommo
+SUBDOMINIO=tu-subdominio
+CLIENT_ID=...
+CLIENT_SECRET=...
+CLIENT_REDIRECT_URI=...
+
+# Base de datos (opcional)
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=...
+DB_NAME=...
+```
+
+## 🔄 Actualizar proyectos antiguos
+
+1. Instala el framework: `npm install @open-home/ai-toolkit`
+2. Usa la CLI de migración: `npx oh-migrate --from ./proyecto-viejo`
+3. Reemplaza imports según las instrucciones
+4. Prueba que todo funcione
+5. Elimina archivos antiguos
+
+## 📖 API Completa
+
+### OpenAIService
+
+- `constructor(config)` - Inicializa el servicio
+- `registerToolHandler(name, handler)` - Registra handler para tool call
+- `createThread()` - Crea nuevo thread
+- `deleteThread(threadId)` - Elimina thread
+- `createMessage(threadId, content)` - Crea mensaje
+- `process(message, threadId, assistantId, context)` - Procesa mensaje completo
+- `runWithStreaming(threadId, assistantId, context)` - Ejecuta con streaming
+- `waitForActiveRunsToComplete(threadId)` - Espera ejecuciones activas
+
+### KommoAuthService
+
+- `constructor(config)` - Inicializa el servicio
+- `authenticate()` - Autentica (verifica y refresca si necesario)
+- `getToken()` - Obtiene token actual
+- `refreshToken()` - Refresca token manualmente
+- `verifyToken()` - Verifica si token es válido
+- `request(method, endpoint, data)` - Petición autenticada a Kommo API
+
+### ThreadManager
+
+- `constructor(config)` - Inicializa el manager
+- `create()` - Crea thread
+- `delete(threadId)` - Elimina thread
+- `getOrCreate(entityId, createIfNotExists)` - Obtiene o crea thread
+- `associate(entityId, threadId)` - Asocia thread a entidad
+- `listMessages(threadId, limit)` - Lista mensajes
+- `clearCache()` - Limpia cache
+
+### SchedulerService
+
+- `scheduleDailyTask(name, fn, options)` - Programa tarea diaria
+- `scheduleIntervalTask(name, fn, intervalMs)` - Programa tarea por intervalo
+- `runTaskNow(name)` - Ejecuta tarea inmediatamente
+- `stopTask(name)` - Detiene tarea
+- `stopAll()` - Detiene todas las tareas
+- `listTasks()` - Lista tareas programadas
+- `getTaskStatus(name)` - Obtiene estado de tarea
+
+## 💡 Casos de Uso
+
+### Chatbot con Kommo
+
+```javascript
+const { OpenAIService, KommoAuthService, ThreadManager } = require('@open-home/ai-toolkit');
+
+// Setup
+const kommo = new KommoAuthService({ tokenModel: Token });
+const ai = new OpenAIService();
+const threads = new ThreadManager();
+
+// Handler para actualizar lead en Kommo
+ai.registerToolHandler('actualizar_lead', async (args, context) => {
+  const { lead_id } = context;
+  await kommo.request('PATCH', `/leads/${lead_id}`, args);
+  return { success: true };
+});
+
+// Procesar mensaje
+app.post('/webhook/message', async (req, res) => {
+  const { lead_id, message } = req.body;
+  
+  await kommo.authenticate();
+  const threadId = await threads.getOrCreate(`lead_${lead_id}`);
+  const response = await ai.process(message, threadId, null, { lead_id });
+  
+  res.json({ response });
+});
+```
+
+### Sistema de actualizaciones programadas
+
+```javascript
+const { SchedulerService } = require('@open-home/ai-toolkit');
+
+const scheduler = new SchedulerService();
+
+// Sincronizar con API externa cada 6 horas
+scheduler.scheduleIntervalTask(
+  'sync-external-api',
+  async () => {
+    const data = await fetchExternalAPI();
+    await syncToDatabase(data);
+  },
+  6 * 60 * 60 * 1000
+);
+
+// Reporte diario a las 9 AM
+scheduler.scheduleDailyTask(
+  'daily-report',
+  async () => {
+    const report = await generateReport();
+    await sendEmailReport(report);
+  },
+  { hour: 9, minute: 0 }
+);
+```
+
+## 🤝 Contribuciones
+
+Este framework está diseñado para proyectos de Developer-Holos. Si encuentras bugs o tienes sugerencias, abre un issue.
+
+## 📄 Licencia
+
+MIT © Developer-Holos

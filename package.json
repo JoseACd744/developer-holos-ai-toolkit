@@ -1,0 +1,42 @@
+{
+  "name": "@open-home/ai-toolkit",
+  "version": "1.0.0",
+  "description": "Framework reutilizable para proyectos con OpenAI Assistants y Kommo CRM",
+  "main": "index.js",
+  "bin": {
+    "oh-migrate": "./cli/migrate.js",
+    "oh-extract": "./cli/extract.js"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "openai",
+    "assistants",
+    "kommo",
+    "crm",
+    "automation",
+    "framework"
+  ],
+  "author": "Developer-Holos",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.7.9",
+    "dotenv": "^16.4.5",
+    "openai": "^4.59.0",
+    "sequelize": "^6.37.7",
+    "mysql2": "^3.14.1"
+  },
+  "devDependencies": {
+    "commander": "^11.0.0",
+    "chalk": "^4.1.2",
+    "inquirer": "^8.2.5"
+  },
+  "peerDependencies": {
+    "express": "^4.20.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Developer-Holos/open-home-server.git"
+  }
+}

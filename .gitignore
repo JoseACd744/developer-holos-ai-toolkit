@@ -1,0 +1,11 @@
+# Open Home AI Toolkit
+
+node_modules/
+.env
+.env.*
+*.log
+.DS_Store
+coverage/
+.nyc_output/
+dist/
+build/

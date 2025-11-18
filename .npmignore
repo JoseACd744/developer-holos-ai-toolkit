@@ -1,0 +1,97 @@
+# Notas para publicación
+
+## Antes de publicar a NPM
+
+1. **Verificar dependencias**
+```bash
+cd framework
+npm install
+```
+
+2. **Probar localmente**
+```bash
+# Enlazar globalmente
+npm link
+
+# En otro proyecto
+npm link @open-home/ai-toolkit
+```
+
+3. **Configurar .npmignore**
+```
+examples/
+*.log
+.env
+.DS_Store
+node_modules/
+```
+
+4. **Publicar**
+
+### Opción A: NPM Público
+```bash
+npm login
+npm publish --access public
+```
+
+### Opción B: NPM Privado (Organización)
+```bash
+npm login
+npm publish
+```
+
+### Opción C: GitHub Packages
+```bash
+# Configurar .npmrc
+echo "@open-home:registry=https://npm.pkg.github.com" >> .npmrc
+
+# Publicar
+npm publish
+```
+
+## Para usar localmente sin publicar
+
+En el proyecto del framework:
+```bash
+cd c:\Users\JOSE\Documents\GitHub\open-home-server\framework
+npm link
+```
+
+En tus proyectos antiguos:
+```bash
+cd tu-proyecto-antiguo
+npm link @open-home/ai-toolkit
+```
+
+## Actualizar versión
+
+```bash
+# Patch (1.0.0 -> 1.0.1)
+npm version patch
+
+# Minor (1.0.0 -> 1.1.0)
+npm version minor
+
+# Major (1.0.0 -> 2.0.0)
+npm version major
+
+# Publicar nueva versión
+npm publish
+```
+
+## Estructura recomendada para monorepo
+
+Si quieres mantener el framework junto al proyecto:
+
+```
+open-home-server/
+├── packages/
+│   └── ai-toolkit/        # El framework
+│       ├── core/
+│       ├── utils/
+│       ├── cli/
+│       └── package.json
+├── src/                   # Tu aplicación
+├── package.json           # package.json raíz
+└── lerna.json            # Opcional: si usas Lerna
+```
