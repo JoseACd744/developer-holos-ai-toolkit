@@ -1,6 +1,8 @@
-# @open-home/ai-toolkit
+# developer-holos-toolkit
 
-Framework reutilizable para proyectos con **OpenAI Assistants** y **Kommo CRM**. Extrae la funcionalidad común de tus proyectos en una biblioteca NPM fácil de usar.
+Toolkit reutilizable con funciones de **OpenAI Assistants** y **Kommo CRM** que uso en múltiples proyectos. Centraliza la funcionalidad común en una biblioteca NPM fácil de usar.
+
+> **Nota:** Este toolkit es una biblioteca de funciones reutilizables. Proyectos como **OpenHome** la consumen como dependencia.
 
 ## 🎯 Características
 
@@ -13,7 +15,7 @@ Framework reutilizable para proyectos con **OpenAI Assistants** y **Kommo CRM**.
 ## 📦 Instalación
 
 ```bash
-npm install @open-home/ai-toolkit
+npm install developer-holos-toolkit
 ```
 
 ## 🚀 Uso Rápido
@@ -21,7 +23,7 @@ npm install @open-home/ai-toolkit
 ### OpenAI Service
 
 ```javascript
-const { OpenAIService } = require('@open-home/ai-toolkit');
+const { OpenAIService } = require('developer-holos-toolkit');
 
 // Inicializar servicio
 const aiService = new OpenAIService({
@@ -30,18 +32,18 @@ const aiService = new OpenAIService({
 });
 
 // Registrar handlers para tool calls
-aiService.registerToolHandler('buscar_propiedades', async (args, context) => {
-  // Tu lógica aquí
-  return { propiedades: [...] };
+aiService.registerToolHandler('obtener_datos_cliente', async (args, context) => {
+  // Tu lógica específica aquí
+  return { cliente: { id: args.id, nombre: 'Ejemplo' } };
 });
 
 // Procesar mensaje
 const threadId = await aiService.createThread();
 const response = await aiService.process(
-  "Hola, busco una casa",
+  "Hola, necesito ayuda",
   threadId,
   null,
-  { lead_id: 12345 }
+  { user_id: 12345 }
 );
 
 console.log(response);
@@ -50,7 +52,7 @@ console.log(response);
 ### Kommo Auth Service
 
 ```javascript
-const { KommoAuthService } = require('@open-home/ai-toolkit');
+const { KommoAuthService } = require('developer-holos-toolkit');
 const Token = require('./models/Token'); // Tu modelo Sequelize
 
 // Inicializar servicio
@@ -75,7 +77,7 @@ const account = await kommoAuth.request('GET', '/account');
 ### Thread Manager
 
 ```javascript
-const { ThreadManager } = require('@open-home/ai-toolkit');
+const { ThreadManager } = require('developer-holos-toolkit');
 
 const manager = new ThreadManager();
 
@@ -89,22 +91,22 @@ const messages = await manager.listMessages(threadId);
 ### Scheduler Service
 
 ```javascript
-const { SchedulerService } = require('@open-home/ai-toolkit');
+const { SchedulerService } = require('developer-holos-toolkit');
 
 const scheduler = new SchedulerService();
 
 // Programar tarea diaria a las 2:00 AM
 scheduler.scheduleDailyTask(
-  'actualizar-propiedades',
+  'sincronizar-datos',
   async () => {
-    console.log('Actualizando propiedades...');
+    console.log('Sincronizando datos...');
     // Tu lógica aquí
   },
   { hour: 2, minute: 0 }
 );
 
 // Ejecutar tarea manualmente
-await scheduler.runTaskNow('actualizar-propiedades');
+await scheduler.runTaskNow('sincronizar-datos');
 
 // Ver tareas programadas
 console.log(scheduler.listTasks());
@@ -115,19 +117,19 @@ console.log(scheduler.listTasks());
 ### Migrar proyecto antiguo
 
 ```bash
-npx oh-migrate --from ./old-project
+npx dh-migrate --from ./old-project
 ```
 
-Este comando analiza tu proyecto y te muestra cómo migrar a este framework.
+Este comando analiza tu proyecto y te muestra cómo migrar a este toolkit.
 
 ### Extraer servicio específico
 
 ```bash
 # Ver lista de servicios
-npx oh-extract
+npx dh-extract
 
 # Extraer servicio a archivo
-npx oh-extract --service openai --output ./my-service.js
+npx dh-extract --service openai --output ./my-service.js
 ```
 
 ## 📚 Ejemplo de Migración
@@ -144,7 +146,7 @@ const response = await service.main(message, threadId, leadId);
 
 **Después:**
 ```javascript
-const { OpenAIService, KommoAuthService } = require('@open-home/ai-toolkit');
+const { OpenAIService, KommoAuthService } = require('developer-holos-toolkit');
 
 const kommo = new KommoAuthService();
 await kommo.authenticate();
@@ -156,7 +158,7 @@ const response = await ai.process(message, threadId);
 ## 🏗️ Estructura del Proyecto
 
 ```
-@open-home/ai-toolkit/
+developer-holos-toolkit/
 ├── core/
 │   ├── OpenAIService.js      # Servicio principal OpenAI
 │   ├── KommoAuthService.js   # Autenticación Kommo
@@ -195,8 +197,8 @@ DB_NAME=...
 
 ## 🔄 Actualizar proyectos antiguos
 
-1. Instala el framework: `npm install @open-home/ai-toolkit`
-2. Usa la CLI de migración: `npx oh-migrate --from ./proyecto-viejo`
+1. Instala el framework: `npm install developer-holos-toolkit`
+2. Usa la CLI de migración: `npx dh-migrate --from ./proyecto-viejo`
 3. Reemplaza imports según las instrucciones
 4. Prueba que todo funcione
 5. Elimina archivos antiguos
@@ -248,7 +250,7 @@ DB_NAME=...
 ### Chatbot con Kommo
 
 ```javascript
-const { OpenAIService, KommoAuthService, ThreadManager } = require('@open-home/ai-toolkit');
+const { OpenAIService, KommoAuthService, ThreadManager } = require('developer-holos-toolkit');
 
 // Setup
 const kommo = new KommoAuthService({ tokenModel: Token });
@@ -277,7 +279,7 @@ app.post('/webhook/message', async (req, res) => {
 ### Sistema de actualizaciones programadas
 
 ```javascript
-const { SchedulerService } = require('@open-home/ai-toolkit');
+const { SchedulerService } = require('developer-holos-toolkit');
 
 const scheduler = new SchedulerService();
 

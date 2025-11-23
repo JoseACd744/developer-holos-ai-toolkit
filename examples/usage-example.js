@@ -1,5 +1,5 @@
 /**
- * Ejemplo completo de uso del framework @open-home/ai-toolkit
+ * Ejemplo completo de uso del toolkit developer-holos-toolkit
  * Este archivo muestra cómo usar todos los componentes principales
  */
 
@@ -38,17 +38,17 @@ const scheduler = new SchedulerService();
 // 2. REGISTRAR TOOL HANDLERS
 // ============================================
 
-// Handler para buscar propiedades
-aiService.registerToolHandler('buscar_propiedades', async (args, context) => {
-  console.log('🔍 Buscando propiedades con criterios:', args);
+// Handler para obtener datos desde una API externa
+aiService.registerToolHandler('obtener_datos_externos', async (args, context) => {
+  console.log('🔍 Obteniendo datos con parámetros:', args);
   
-  // Aquí va tu lógica de búsqueda
-  const propiedades = [
-    { id: 1, direccion: 'Av. Principal 123', precio: 250000 },
-    { id: 2, direccion: 'Calle Secundaria 456', precio: 180000 }
+  // Aquí va tu lógica de consulta a APIs externas
+  const datos = [
+    { id: 1, nombre: 'Ejemplo 1', valor: 100 },
+    { id: 2, nombre: 'Ejemplo 2', valor: 200 }
   ];
   
-  return { propiedades, total: propiedades.length };
+  return { datos, total: datos.length };
 });
 
 // Handler para actualizar lead en Kommo
@@ -104,16 +104,16 @@ async function processChatMessage(leadId, message) {
 // 4. CONFIGURAR TAREAS PROGRAMADAS
 // ============================================
 
-// Tarea diaria a las 2:00 AM - Actualizar catálogo de propiedades
+// Tarea diaria a las 2:00 AM - Sincronizar datos
 scheduler.scheduleDailyTask(
-  'actualizar-catalogo',
+  'sincronizar-datos',
   async () => {
-    console.log('📦 Actualizando catálogo de propiedades...');
+    console.log('📦 Sincronizando datos...');
     
-    // Aquí va tu lógica de actualización
-    // Por ejemplo: descargar XML, procesar, actualizar vector store
+    // Aquí va tu lógica de sincronización
+    // Por ejemplo: descargar datos, procesar, actualizar base de datos
     
-    return { status: 'success', propiedades: 150 };
+    return { status: 'success', items: 150 };
   },
   { hour: 2, minute: 0 }
 );
@@ -208,8 +208,8 @@ function setupExpressRoutes(app) {
 // ============================================
 
 async function ejemploConsola() {
-  console.log('\n========================================');
-  console.log('EJEMPLO DE USO - @open-home/ai-toolkit');
+  console.log('\n========================================')
+  console.log('EJEMPLO DE USO - developer-holos-toolkit');
   console.log('========================================\n');
   
   // Autenticar con Kommo
@@ -221,7 +221,7 @@ async function ejemploConsola() {
   console.log('2. Procesando mensaje de prueba...');
   const response = await processChatMessage(
     12345, 
-    'Hola, busco una casa de 3 habitaciones'
+    'Hola, necesito información'
   );
   
   console.log('\n3. Listando tareas programadas...');

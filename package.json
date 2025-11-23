@@ -1,11 +1,11 @@
 {
-  "name": "@open-home/ai-toolkit",
+  "name": "developer-holos-toolkit",
   "version": "1.0.0",
-  "description": "Framework reutilizable para proyectos con OpenAI Assistants y Kommo CRM",
+  "description": "Toolkit reutilizable con funciones de OpenAI Assistants y Kommo CRM para múltiples proyectos",
   "main": "index.js",
   "bin": {
-    "oh-migrate": "./cli/migrate.js",
-    "oh-extract": "./cli/extract.js"
+    "dh-migrate": "./cli/migrate.js",
+    "dh-extract": "./cli/extract.js"
   },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -37,6 +37,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Developer-Holos/open-home-server.git"
+    "url": "https://github.com/Developer-Holos/developer-holos-toolkit.git"
   }
 }
