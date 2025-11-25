@@ -221,6 +221,175 @@ class KommoAuthService {
       throw error;
     }
   }
+
+  /**
+   * Actualiza campos personalizados de un lead
+   * @param {number|string} leadId - ID del lead
+   * @param {Object} fieldsConfig - Configuración de campos: { fieldId: value, ... }
+   * @param {Object} options - Opciones adicionales (status_id, responsible_user_id, etc.)
+   * @returns {Promise<Object>} Respuesta de la API
+   * 
+   * @example
+   * await kommo.updateLeadFields(12345, {
+   *   1385361: 'Respuesta de IA',
+   *   1385365: 'thread_abc123'
+   * }, { status_id: 96182604 });
+   */
+  async updateLeadFields(leadId, fieldsConfig, options = {}) {
+    const customFieldsValues = [];
+    
+    for (const [fieldId, value] of Object.entries(fieldsConfig)) {
+      if (value !== null && value !== undefined && value !== '') {
+        customFieldsValues.push({
+          field_id: Number(fieldId),
+          values: [{ value: String(value) }]
+        });
+      }
+    }
+
+    if (customFieldsValues.length === 0 && Object.keys(options).length === 0) {
+      console.log('No hay campos para actualizar');
+      return { success: false, message: 'No hay campos válidos' };
+    }
+
+    const bodyData = {
+      id: Number(leadId),
+      ...options
+    };
+
+    if (customFieldsValues.length > 0) {
+      bodyData.custom_fields_values = customFieldsValues;
+    }
+
+    try {
+      await this.authenticate();
+      const result = await this.request('PATCH', '/leads', [bodyData]);
+      console.log('✓ Campos del lead actualizados');
+      return { success: true, data: result };
+    } catch (error) {
+      console.error('Error actualizando campos del lead:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Obtiene campos personalizados de un lead
+   * @param {number|string} leadId - ID del lead
+   * @param {Array<number>} fieldIds - IDs de campos a obtener (opcional, devuelve todos si no se especifica)
+   * @returns {Promise<Object>} Objeto con fieldId: value
+   * 
+   * @example
+   * const fields = await kommo.getLeadFields(12345, [1385359, 1385365]);
+   * // { 1385359: 'Mensaje del cliente', 1385365: 'thread_abc123' }
+   */
+  async getLeadFields(leadId, fieldIds = null) {
+    try {
+      await this.authenticate();
+      const leadData = await this.request('GET', `/leads/${leadId}`);
+
+      if (!leadData.custom_fields_values) {
+        return {};
+      }
+
+      const result = {};
+      
+      for (const field of leadData.custom_fields_values) {
+        // Si se especificaron IDs, filtrar
+        if (fieldIds && !fieldIds.includes(field.field_id)) {
+          continue;
+        }
+
+        // Obtener el primer valor (generalmente solo hay uno)
+        const value = field.values?.[0]?.value || null;
+        result[field.field_id] = value;
+      }
+
+      return result;
+    } catch (error) {
+      console.error('Error obteniendo campos del lead:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Ejecuta un salesbot en Kommo
+   * @param {number|string} leadId - ID del lead
+   * @param {number} botId - ID del bot a ejecutar
+   * @returns {Promise<Object>} Respuesta del bot
+   * 
+   * @example
+   * await kommo.launchSalesbot(12345, 62799);
+   */
+  async launchSalesbot(leadId, botId) {
+    try {
+      const token = await this.getToken();
+      
+      const response = await axios.post(
+        `https://${this.domain}.kommo.com/api/v2/salesbot/run`,
+        [{ bot_id: Number(botId), entity_type: 2, entity_id: Number(leadId) }],
+        {
+          headers: {
+            'Accept': 'application/json',
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          httpsAgent: this.httpsAgent
+        }
+      );
+
+      console.log('✓ Salesbot ejecutado');
+      return { success: true, data: response.data };
+    } catch (error) {
+      console.error('Error ejecutando salesbot:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Procesa webhook de Kommo y extrae información del lead
+   * @param {Object} webhookBody - Body del webhook de Kommo
+   * @param {Object} fieldMapping - Mapeo de nombres a field_ids
+   * @returns {Promise<Object>} Datos extraídos del lead
+   * 
+   * @example
+   * const data = await kommo.processWebhook(req.body, {
+   *   message: 1385359,
+   *   threadId: 1385365,
+   *   status: 1385363
+   * });
+   * // { leadId: 12345, message: '...', threadId: '...', status: '...' }
+   */
+  async processWebhook(webhookBody, fieldMapping) {
+    try {
+      // Extraer ID del lead del webhook
+      const leadId = webhookBody?.leads?.add?.[0]?.id || 
+                     webhookBody?.leads?.update?.[0]?.id;
+      
+      if (!leadId) {
+        throw new Error('No se encontró leadId en el webhook');
+      }
+
+      // Obtener datos del lead
+      const leadData = await this.request('GET', `/leads/${leadId}`);
+
+      if (!leadData.custom_fields_values) {
+        throw new Error('No se encontraron custom_fields_values en el lead');
+      }
+
+      // Extraer campos según el mapping
+      const result = { leadId };
+
+      for (const [fieldName, fieldId] of Object.entries(fieldMapping)) {
+        const field = leadData.custom_fields_values.find(f => f.field_id === fieldId);
+        result[fieldName] = field?.values?.[0]?.value || null;
+      }
+
+      return result;
+    } catch (error) {
+      console.error('Error procesando webhook:', error);
+      throw error;
+    }
+  }
 }
 
 module.exports = KommoAuthService;

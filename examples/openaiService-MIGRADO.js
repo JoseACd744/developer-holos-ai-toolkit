@@ -39,39 +39,18 @@ function toRFC3339(isoDateString) {
 
 async function postCita(fecha_hora, lead_id, nombre_completo) {
   try {
-    await kommoAuth.authenticate();
-    const token = await kommoAuth.getToken();
-
     const date = new Date(fecha_hora);
     const fechaAjustada = date.toISOString().slice(0, 19).replace('T', 'T');
     const fechaKommo = toRFC3339(fechaAjustada);
 
-    const options = {
-      method: 'PATCH',
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/json',
-        authorization: 'Bearer ' + token.access_token
-      },
-      body: JSON.stringify([{
-        id: Number(lead_id),
-        status_id: 96182604,
-        custom_fields_values: [
-          { field_id: 1385381, values: [{ value: fechaKommo }] },
-          { field_id: 1385379, values: [{ value: nombre_completo }] },
-          { field_id: 1385363, values: [{ value: "AGENDADO" }] }
-        ]
-      }])
-    };
-
-    const response = await fetch(`https://${process.env.SUBDOMINIO}.kommo.com/api/v4/leads`, options);
-    
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`HTTP error! status: ${response.status}, response: ${errorText}`);
-      await updateLeadInterest("ASESOR", lead_id);
-      return { success: false, message: 'Hubo un problema al agendar la cita. Te transferimos a un asesor.' };
-    }
+    // ✅ NUEVA FORMA: Usar updateLeadFields del toolkit
+    await kommoAuth.updateLeadFields(lead_id, {
+      1385381: fechaKommo,
+      1385379: nombre_completo,
+      1385363: "AGENDADO"
+    }, {
+      status_id: 96182604
+    });
     
     return { success: true, message: 'Se actualizó la cita' };
   } catch (error) {
@@ -83,14 +62,9 @@ async function postCita(fecha_hora, lead_id, nombre_completo) {
 
 async function postAppScriptAndKommo(action_id, customer_message, lead_id) {
   try {
-    await kommoAuth.authenticate();
-    const token = await kommoAuth.getToken();
-
-    // Actualizar campo en Kommo
-    await kommoAuth.request('PATCH', `/leads/${lead_id}`, {
-      custom_fields_values: [
-        { field_id: 1385363, values: [{ value: action_id }] }
-      ]
+    // ✅ NUEVA FORMA: Usar updateLeadFields del toolkit
+    await kommoAuth.updateLeadFields(lead_id, {
+      1385363: action_id
     });
 
     console.log('Se actualizó el lead en Kommo');
@@ -120,12 +94,9 @@ async function postAppScriptAndKommo(action_id, customer_message, lead_id) {
 
 async function sendCatalogo(send, lead_id) {
   try {
-    await kommoAuth.authenticate();
-    
-    await kommoAuth.request('PATCH', `/leads/${lead_id}`, {
-      custom_fields_values: [
-        { field_id: 1385369, values: [{ value: send }] }
-      ]
+    // ✅ NUEVA FORMA: Usar updateLeadFields del toolkit
+    await kommoAuth.updateLeadFields(lead_id, {
+      1385369: send
     });
 
     console.log('Catálogo enviado');
@@ -138,13 +109,11 @@ async function sendCatalogo(send, lead_id) {
 
 async function updateLeadInterest(action_id, lead_id) {
   try {
-    await kommoAuth.authenticate();
-    
-    await kommoAuth.request('PATCH', `/leads/${lead_id}`, {
-      status_id: 96182348,
-      custom_fields_values: [
-        { field_id: 1385363, values: [{ value: action_id }] }
-      ]
+    // ✅ NUEVA FORMA: Usar updateLeadFields del toolkit
+    await kommoAuth.updateLeadFields(lead_id, {
+      1385363: action_id
+    }, {
+      status_id: 96182348
     });
 
     console.log('Interés actualizado en Kommo');
@@ -157,8 +126,6 @@ async function updateLeadInterest(action_id, lead_id) {
 
 async function sendAsesor(action_id, lead_id, asesor_responsable) {
   try {
-    await kommoAuth.authenticate();
-
     const asesorMapping = {
       'The Open House': 9522447,
       'Cindy Toscano': 14054944,
@@ -175,13 +142,13 @@ async function sendAsesor(action_id, lead_id, asesor_responsable) {
       console.warn(`Asesor "${asesor_responsable}" no encontrado. Usando The Open House.`);
     }
 
-    await kommoAuth.request('PATCH', `/leads/${lead_id}`, {
+    // ✅ NUEVA FORMA: Usar updateLeadFields del toolkit
+    await kommoAuth.updateLeadFields(lead_id, {
+      1385363: action_id,
+      1385385: nombre_asesor
+    }, {
       status_id: 96182348,
-      responsible_user_id: responsable_user_id,
-      custom_fields_values: [
-        { field_id: 1385363, values: [{ value: action_id }] },
-        { field_id: 1385385, values: [{ value: nombre_asesor }] }
-      ]
+      responsible_user_id: responsable_user_id
     });
 
     console.log(`Asignado a: ${nombre_asesor}`);
@@ -262,12 +229,9 @@ aiService.registerToolHandler('transferir_asesor', async (args, context) => {
 
 async function saveLastClientMessage(lead_id, message) {
   try {
-    await kommoAuth.authenticate();
-    
-    await kommoAuth.request('PATCH', `/leads/${lead_id}`, {
-      custom_fields_values: [
-        { field_id: 1385367, values: [{ value: message }] }
-      ]
+    // ✅ NUEVA FORMA: Usar la función genérica del toolkit
+    await kommoAuth.updateLeadFields(lead_id, {
+      1385367: message // Campo de respaldo
     });
 
     console.log('✅ Último mensaje guardado como respaldo');
@@ -278,32 +242,29 @@ async function saveLastClientMessage(lead_id, message) {
 
 async function updateLeadCustomField(lead_id, value, thread_id) {
   try {
-    await kommoAuth.authenticate();
-    const token = await kommoAuth.getToken();
-
-    const customFieldsValues = [];
+    // ✅ NUEVA FORMA: Usar la función genérica del toolkit
+    const fieldsConfig = {};
     
     if (value) {
-      customFieldsValues.push({ field_id: 1385361, values: [{ value: value }] });
+      fieldsConfig[1385361] = value; // Campo de respuesta IA
     }
     
     if (thread_id) {
-      customFieldsValues.push({ field_id: 1385365, values: [{ value: thread_id }] });
+      fieldsConfig[1385365] = thread_id; // Campo de thread_id
     }
     
-    if (customFieldsValues.length === 0) {
+    if (Object.keys(fieldsConfig).length === 0) {
       console.log('No hay campos para actualizar.');
       return { success: false, message: 'No hay campos válidos' };
     }
 
-    await kommoAuth.request('PATCH', `/leads/${lead_id}`, {
-      custom_fields_values: customFieldsValues
-    });
+    // Actualizar campos del lead
+    await kommoAuth.updateLeadFields(lead_id, fieldsConfig);
 
     console.log('Campo personalizado actualizado.');
 
     // Lanzar salesbot
-    await launchSalesbot(lead_id, token);
+    await kommoAuth.launchSalesbot(lead_id, 62799);
     
     return { success: true, message: 'Lead actualizado y bot ejecutado' };
   } catch (error) {
@@ -313,57 +274,25 @@ async function updateLeadCustomField(lead_id, value, thread_id) {
 }
 
 async function launchSalesbot(lead_id, token) {
-  try {
-    const botLaunch = JSON.stringify([{ 
-      bot_id: 62799, 
-      entity_type: 2, 
-      entity_id: lead_id 
-    }]);
-
-    const response = await fetch(`https://${process.env.SUBDOMINIO}.kommo.com/api/v2/salesbot/run`, {
-      method: 'POST',
-      headers: {
-        'Accept': 'application/json',
-        'Authorization': 'Bearer ' + token.access_token,
-        'Content-Type': 'application/json'
-      },
-      body: botLaunch
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    const data = await response.json();
-    console.log('Respuesta del bot:', data);
-  } catch (error) {
-    console.error('Error al ejecutar el bot:', error);
-  }
+  // Esta función ya no es necesaria, se usa kommoAuth.launchSalesbot directamente
+  // Mantenida solo por compatibilidad
+  await kommoAuth.launchSalesbot(lead_id, 62799);
 }
 
 async function processRequestData(request) {
   try {
     console.log('request.body:', request.body);
 
-    const formData = request.body;
-    const idLead = formData.leads.add[0].id;
-    
-    if (!idLead) {
-      throw new Error('idLead no encontrado');
-    }
+    // ✅ NUEVA FORMA: Usar processWebhook del toolkit
+    const webhookData = await kommoAuth.processWebhook(request.body, {
+      message: 1385359,
+      threadId: 1385365
+    });
 
-    await kommoAuth.authenticate();
-    const leadData = await kommoAuth.request('GET', `/leads/${idLead}`);
+    const { leadId: idLead, message: msj_client_value_raw, threadId: threadIdFromWebhook } = webhookData;
 
-    if (!leadData.custom_fields_values) {
-      throw new Error('custom_fields_values no encontrado');
-    }
-
-    const msj_client_field = leadData.custom_fields_values.find(obj => obj.field_id === 1385359);
-    let msj_client_value = msj_client_field?.values?.[0]?.value ?? "";
-    
-    const thread_id_field = leadData.custom_fields_values.find(obj => obj.field_id === 1385365);
-    let thread_id_value = thread_id_field?.values?.[0]?.value || null;
+    let msj_client_value = msj_client_value_raw;
+    let thread_id_value = threadIdFromWebhook;
 
     // Verificar mensaje simple
     const mensajeSimple = msj_client_value?.trim().toLowerCase();
@@ -393,13 +322,11 @@ async function processRequestData(request) {
 
     if (thread_id_value) {
       try {
-        // AQUÍ ES DONDE EL TOOLKIT HACE SU MAGIA
-        // Ya no necesitas waitForActiveRunsToComplete, createdMessage, getMessageStream
-        // Todo eso lo maneja el toolkit automáticamente
+        // ✅ EL TOOLKIT MANEJA TODO AUTOMÁTICAMENTE
         const message = await aiService.process(
           msj_client_value,
           thread_id_value,
-          null, // Usa el assistantId del constructor
+          null,
           { lead_id: idLead }
         );
         

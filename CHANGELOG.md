@@ -2,6 +2,20 @@
 
 Todos los cambios notables de este proyecto serán documentados en este archivo.
 
+## [1.1.0] - 2025-11-25
+
+### Añadido
+- ✨ **KommoAuthService** - Nuevas funciones genéricas para webhooks
+  - `updateLeadFields(leadId, fieldsConfig, options)` - Actualizar campos personalizados de forma genérica
+  - `getLeadFields(leadId, fieldIds)` - Obtener campos personalizados de un lead
+  - `launchSalesbot(leadId, botId)` - Ejecutar salesbot en un lead
+  - `processWebhook(webhookBody, fieldMapping)` - Procesar webhooks de Kommo con mapeo configurable
+
+### Mejorado
+- 🔧 KommoAuthService ahora soporta actualización de múltiples campos en una sola llamada
+- 🔧 Manejo más flexible de campos personalizados con configuración por proyecto
+- 📚 Documentación mejorada con ejemplos de uso de las nuevas funciones
+
 ## [1.0.0] - 2025-11-18
 
 ### Añadido
