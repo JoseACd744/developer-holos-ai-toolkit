@@ -1,0 +1,30 @@
+{
+  "name": "example-project-with-dh-toolkit",
+  "version": "1.0.0",
+  "description": "Proyecto de ejemplo usando developer-holos-toolkit con estructura MVC",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "openai",
+    "assistants",
+    "express",
+    "kommo",
+    "developer-holos"
+  ],
+  "author": "Developer-Holos",
+  "license": "MIT",
+  "dependencies": {
+    "developer-holos-toolkit": "file:..",
+    "express": "^4.20.0",
+    "body-parser": "^1.20.2",
+    "dotenv": "^16.4.5",
+    "node-fetch": "^2.7.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}

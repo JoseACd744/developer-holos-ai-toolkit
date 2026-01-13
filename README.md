@@ -8,7 +8,7 @@ Toolkit reutilizable con funciones de **OpenAI Assistants** y **Kommo CRM** que 
 
 - ✅ **OpenAIService** - Gestión completa de Assistants, Threads, Streaming y Tool Calls
 - ✅ **KommoAuthService** - Autenticación automática con refresh tokens
-- ✅ **ThreadManager** - Gestión de threads con cache
+- ✅ **ThreadManager** - Gestión simple de threads desechables (se almacenan en Kommo)
 - ✅ **SchedulerService** - Tareas programadas diarias o por intervalos
 - ✅ **CLI Tools** - Herramientas para migrar proyectos antiguos
 
@@ -81,8 +81,10 @@ const { ThreadManager } = require('developer-holos-toolkit');
 
 const manager = new ThreadManager();
 
-// Obtener o crear thread para un lead
-const threadId = await manager.getOrCreate(`lead_${leadId}`);
+// Crear thread para una conversación
+// Los thread IDs son desechables y se almacenan en Kommo
+// Cuando se borra en Kommo, se crea uno nuevo para la siguiente conversación
+const threadId = await manager.create();
 
 // Listar mensajes
 const messages = await manager.listMessages(threadId);
@@ -228,12 +230,9 @@ DB_NAME=...
 ### ThreadManager
 
 - `constructor(config)` - Inicializa el manager
-- `create()` - Crea thread
+- `create()` - Crea un nuevo thread (desechable, se almacena en Kommo)
 - `delete(threadId)` - Elimina thread
-- `getOrCreate(entityId, createIfNotExists)` - Obtiene o crea thread
-- `associate(entityId, threadId)` - Asocia thread a entidad
-- `listMessages(threadId, limit)` - Lista mensajes
-- `clearCache()` - Limpia cache
+- `listMessages(threadId, limit)` - Lista mensajes del thread
 
 ### SchedulerService
 
@@ -266,13 +265,21 @@ ai.registerToolHandler('actualizar_lead', async (args, context) => {
 
 // Procesar mensaje
 app.post('/webhook/message', async (req, res) => {
-  const { lead_id, message } = req.body;
+  const { lead_id, message, thread_id } = req.body;
   
   await kommo.authenticate();
-  const threadId = await threads.getOrCreate(`lead_${lead_id}`);
+  
+  // Si no hay thread_id (nueva conversación), crear uno nuevo
+  // El thread_id se almacena en Kommo y es desechable
+  let threadId = thread_id;
+  if (!threadId) {
+    threadId = await threads.create();
+    // Guardar threadId en Kommo aquí
+  }
+  
   const response = await ai.process(message, threadId, null, { lead_id });
   
-  res.json({ response });
+  res.json({ response, thread_id: threadId });
 });
 ```
 
